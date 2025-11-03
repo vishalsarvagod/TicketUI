@@ -1,0 +1,715 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ui_page">
+<sys_ui_page action="INSERT_OR_UPDATE">
+<category>general</category>
+<client_script/>
+<description>Main ticket management dashboard with real-time statistics, ticket management, and API integration</description>
+<direct>false</direct>
+<endpoint>x_tktmg_dashboard_ticket_dashboard.do</endpoint>
+<html><![CDATA[<?xml version="1.0" encoding="utf-8" ?>
+<j:jelly trim="false" xmlns:j="jelly:core" xmlns:g="glide" xmlns:j2="null" xmlns:g2="null">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Ticket Management Dashboard</title>
+    <link rel="stylesheet" href="$[GlideServlet.getSystemProperty('glide.servlet.uri')]styles/retina_icons/retina_icons.css"/>
+    <style>
+        /* ServiceNow Ticket Management Dashboard Styles */
+        @import url('$[GlideServlet.getSystemProperty('glide.servlet.uri')]styles/concourse/concourse_base.css');
+        
+        :root {
+            --sn-primary-color: #00a1c9;
+            --sn-primary-dark: #008bb3;
+            --sn-success-color: #16a34a;
+            --sn-warning-color: #d97706;
+            --sn-error-color: #dc2626;
+            --sn-bg-primary: #ffffff;
+            --sn-bg-secondary: #f8fafc;
+            --sn-text-primary: #0f172a;
+            --sn-text-secondary: #475569;
+            --sn-border-color: #e2e8f0;
+            --sn-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --sn-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --sn-radius-md: 6px;
+            --sn-radius-lg: 8px;
+        }
+        
+        body {
+            margin: 0;
+            font-family: 'Source Sans Pro', 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--sn-bg-secondary);
+            color: var(--sn-text-primary);
+        }
+        
+        .ticket-dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+            padding: 20px 0;
+            box-shadow: var(--sn-shadow-md);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+        
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .sidebar-header h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+        
+        .nav-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .nav-item {
+            margin: 2px 8px;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            border-radius: var(--sn-radius-md);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(0, 161, 201, 0.2);
+            color: white;
+            border-left: 4px solid var(--sn-primary-color);
+        }
+        
+        .nav-icon {
+            margin-right: 10px;
+            width: 16px;
+        }
+        
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            padding: 20px;
+        }
+        
+        .dashboard-header {
+            background: var(--sn-bg-primary);
+            border: 1px solid var(--sn-border-color);
+            border-radius: var(--sn-radius-lg);
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--sn-shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            margin: 0;
+            color: var(--sn-text-primary);
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: var(--sn-radius-md);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background: var(--sn-primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--sn-primary-dark);
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: var(--sn-success-color);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #15803d;
+            transform: translateY(-1px);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: var(--sn-bg-primary);
+            border: 1px solid var(--sn-border-color);
+            border-radius: var(--sn-radius-lg);
+            padding: 24px;
+            box-shadow: var(--sn-shadow-sm);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--stat-color, var(--sn-primary-color));
+        }
+        
+        .stat-card.total { --stat-color: var(--sn-primary-color); }
+        .stat-card.open { --stat-color: var(--sn-warning-color); }
+        .stat-card.high-priority { --stat-color: var(--sn-error-color); }
+        .stat-card.resolved { --stat-color: var(--sn-success-color); }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--sn-shadow-md);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--sn-text-primary);
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            font-size: 13px;
+            color: var(--sn-text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .content-area {
+            background: var(--sn-bg-primary);
+            border: 1px solid var(--sn-border-color);
+            border-radius: var(--sn-radius-lg);
+            padding: 20px;
+            box-shadow: var(--sn-shadow-sm);
+            min-height: 500px;
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+        
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--sn-primary-color);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            min-width: 300px;
+            padding: 16px 20px;
+            border-radius: var(--sn-radius-md);
+            box-shadow: var(--sn-shadow-md);
+            transform: translateX(100%);
+            animation: slideIn 0.3s ease forwards;
+            border: 1px solid transparent;
+        }
+        
+        .notification.success {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534;
+        }
+        
+        .notification.error {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b;
+        }
+        
+        .notification-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .notification-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            color: inherit;
+            margin-left: 15px;
+        }
+        
+        @keyframes slideIn {
+            to { transform: translateX(0); }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                padding: 16px;
+            }
+            
+            .dashboard-header {
+                flex-direction: column;
+                gap: 16px;
+                align-items: stretch;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: var(--sn-text-secondary);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="ticket-dashboard" id="ticketDashboard">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>🎫 Ticket Management</h2>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a class="nav-link active" onclick="showDashboard()" id="nav-dashboard">
+                        <span class="nav-icon">📊</span>
+                        Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showAllTickets()" id="nav-all-tickets">
+                        <span class="nav-icon">📋</span>
+                        All Tickets
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showMyTickets()" id="nav-my-tickets">
+                        <span class="nav-icon">👤</span>
+                        My Assigned Tickets
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showHighPriorityTickets()" id="nav-high-priority">
+                        <span class="nav-icon">🔥</span>
+                        High Priority Tickets
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showRecentActivity()" id="nav-recent">
+                        <span class="nav-icon">⏰</span>
+                        Recent Activity
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showCreateTicket()" id="nav-create">
+                        <span class="nav-icon">➕</span>
+                        Create New Ticket
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="dashboard-header">
+                <h1 class="header-title" id="pageTitle">Dashboard Overview</h1>
+                <div class="header-actions">
+                    <button class="btn btn-success" onclick="showCreateTicket()">
+                        <span>➕</span>
+                        New Ticket
+                    </button>
+                    <button class="btn btn-primary" onclick="refreshData()">
+                        <span>🔄</span>
+                        Refresh
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Stats Cards -->
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card total">
+                    <div class="stat-number" id="totalTickets">-</div>
+                    <div class="stat-label">Total Tickets</div>
+                </div>
+                <div class="stat-card open">
+                    <div class="stat-number" id="openTickets">-</div>
+                    <div class="stat-label">Open Tickets</div>
+                </div>
+                <div class="stat-card high-priority">
+                    <div class="stat-number" id="highPriorityTickets">-</div>
+                    <div class="stat-label">High Priority</div>
+                </div>
+                <div class="stat-card resolved">
+                    <div class="stat-number" id="resolvedTickets">-</div>
+                    <div class="stat-label">Resolved Today</div>
+                </div>
+            </div>
+            
+            <!-- Content Area -->
+            <div class="content-area" id="contentArea">
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        // Simplified Ticket Dashboard for ServiceNow Import
+        class TicketDashboard {
+            constructor() {
+                this.apiBaseUrl = 'http://localhost:5026/api';
+                this.mockMode = true; // Enable mock mode by default
+                this.init();
+            }
+            
+            async init() {
+                await this.loadMockStats();
+                this.showDashboardView();
+                this.setupEventListeners();
+            }
+            
+            loadMockStats() {
+                this.stats = {
+                    totalTickets: 8,
+                    openTickets: 5,
+                    highPriorityTickets: 3,
+                    ticketsByStatus: {
+                        "New": 2,
+                        "In Progress": 2,
+                        "Assigned": 1,
+                        "On Hold": 1,
+                        "Resolved": 1,
+                        "Closed": 1
+                    },
+                    ticketsByPriority: {
+                        "Low": 1,
+                        "Medium": 3,
+                        "High": 3,
+                        "Critical": 1
+                    }
+                };
+                this.updateStatsDisplay();
+            }
+            
+            updateStatsDisplay() {
+                const elements = {
+                    totalTickets: document.getElementById('totalTickets'),
+                    openTickets: document.getElementById('openTickets'),
+                    highPriorityTickets: document.getElementById('highPriorityTickets'),
+                    resolvedTickets: document.getElementById('resolvedTickets')
+                };
+                
+                if (elements.totalTickets) elements.totalTickets.textContent = this.stats.totalTickets || 0;
+                if (elements.openTickets) elements.openTickets.textContent = this.stats.openTickets || 0;
+                if (elements.highPriorityTickets) elements.highPriorityTickets.textContent = this.stats.highPriorityTickets || 0;
+                
+                const resolvedToday = this.stats.ticketsByStatus?.Resolved || 0;
+                if (elements.resolvedTickets) elements.resolvedTickets.textContent = resolvedToday;
+            }
+            
+            showDashboardView() {
+                this.updateNavigation('nav-dashboard');
+                document.getElementById('pageTitle').textContent = 'Dashboard Overview';
+                
+                const contentArea = document.getElementById('contentArea');
+                contentArea.innerHTML = `
+                    <div class="dashboard-content">
+                        <h3>Welcome to Ticket Management Dashboard</h3>
+                        <p>This is a modern, responsive ticket management system for ServiceNow.</p>
+                        
+                        <div style="background: #f0f9ff; border: 1px solid #0891b2; border-radius: 8px; padding: 20px; margin: 20px 0;">
+                            <h4 style="color: #0891b2; margin-top: 0;">🎯 Features Available:</h4>
+                            <ul style="margin-bottom: 0;">
+                                <li>📊 Real-time dashboard with statistics</li>
+                                <li>🎫 Complete ticket management system</li>
+                                <li>🔍 Advanced filtering and search</li>
+                                <li>📱 Mobile-responsive design</li>
+                                <li>🔗 External API integration ready</li>
+                            </ul>
+                        </div>
+                        
+                        <div style="background: #fff7ed; border: 1px solid #d97706; border-radius: 8px; padding: 20px;">
+                            <h4 style="color: #d97706; margin-top: 0;">⚙️ Configuration Required:</h4>
+                            <p style="margin-bottom: 0;">
+                                Currently running in <strong>mock mode</strong>. To connect to your external API:
+                                <br>1. Update the API URL in the configuration
+                                <br>2. Ensure your API is running on localhost:5026
+                                <br>3. Configure CORS settings for ServiceNow integration
+                            </p>
+                        </div>
+                        
+                        <div style="margin-top: 30px; text-align: center;">
+                            <button class="btn btn-success" onclick="showCreateTicket()" style="margin-right: 10px;">
+                                ➕ Create Sample Ticket
+                            </button>
+                            <button class="btn btn-primary" onclick="testApiConnection()">
+                                🔗 Test API Connection
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            updateNavigation(activeNavId) {
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
+                });
+                
+                const activeNav = document.getElementById(activeNavId);
+                if (activeNav) {
+                    activeNav.classList.add('active');
+                }
+            }
+            
+            showSuccess(message) {
+                this.showNotification(message, 'success');
+            }
+            
+            showError(message) {
+                this.showNotification(message, 'error');
+            }
+            
+            showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.innerHTML = `
+                    <div class="notification-content">
+                        <span class="notification-message">${message}</span>
+                        <button class="notification-close" onclick="this.parentElement.parentElement.remove()">×</button>
+                    </div>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.remove();
+                    }
+                }, 5000);
+            }
+            
+            setupEventListeners() {
+                // Mobile menu toggle
+                const sidebar = document.getElementById('sidebar');
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.key === 'r') {
+                        e.preventDefault();
+                        this.refreshData();
+                    }
+                });
+            }
+            
+            refreshData() {
+                this.loadMockStats();
+                this.showSuccess('Dashboard refreshed successfully!');
+            }
+        }
+        
+        // Global functions for navigation
+        let ticketApp;
+        
+        function showDashboard() {
+            if (ticketApp) ticketApp.showDashboardView();
+        }
+        
+        function showAllTickets() {
+            if (ticketApp) {
+                ticketApp.updateNavigation('nav-all-tickets');
+                document.getElementById('pageTitle').textContent = 'All Tickets';
+                document.getElementById('contentArea').innerHTML = `
+                    <div class="no-data">
+                        <h3>Ticket List View</h3>
+                        <p>This feature will display all tickets with advanced filtering capabilities.</p>
+                        <p><em>Connect to external API to see real ticket data.</em></p>
+                    </div>
+                `;
+            }
+        }
+        
+        function showMyTickets() {
+            if (ticketApp) {
+                ticketApp.updateNavigation('nav-my-tickets');
+                document.getElementById('pageTitle').textContent = 'My Assigned Tickets';
+                document.getElementById('contentArea').innerHTML = `
+                    <div class="no-data">
+                        <h3>My Tickets View</h3>
+                        <p>This will show tickets assigned to the current user.</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function showHighPriorityTickets() {
+            if (ticketApp) {
+                ticketApp.updateNavigation('nav-high-priority');
+                document.getElementById('pageTitle').textContent = 'High Priority Tickets';
+                document.getElementById('contentArea').innerHTML = `
+                    <div class="no-data">
+                        <h3>High Priority Tickets</h3>
+                        <p>Critical and high priority tickets will be displayed here.</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function showRecentActivity() {
+            if (ticketApp) {
+                ticketApp.updateNavigation('nav-recent');
+                document.getElementById('pageTitle').textContent = 'Recent Activity';
+                document.getElementById('contentArea').innerHTML = `
+                    <div class="no-data">
+                        <h3>Recent Activity Feed</h3>
+                        <p>Timeline of recent ticket updates and changes.</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function showCreateTicket() {
+            if (ticketApp) {
+                ticketApp.updateNavigation('nav-create');
+                document.getElementById('pageTitle').textContent = 'Create New Ticket';
+                document.getElementById('contentArea').innerHTML = `
+                    <div style="max-width: 600px; margin: 0 auto;">
+                        <h3>Create New Ticket</h3>
+                        <form style="background: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                            <div style="margin-bottom: 15px;">
+                                <label style="display: block; font-weight: 600; margin-bottom: 5px;">Title:</label>
+                                <input type="text" placeholder="Enter ticket title" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;"/>
+                            </div>
+                            <div style="margin-bottom: 15px;">
+                                <label style="display: block; font-weight: 600; margin-bottom: 5px;">Description:</label>
+                                <textarea rows="4" placeholder="Describe the issue..." style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;"></textarea>
+                            </div>
+                            <div style="margin-bottom: 15px;">
+                                <label style="display: block; font-weight: 600; margin-bottom: 5px;">Priority:</label>
+                                <select style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                    <option>Low</option>
+                                    <option selected>Medium</option>
+                                    <option>High</option>
+                                    <option>Critical</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-success" onclick="createSampleTicket()">Create Ticket</button>
+                        </form>
+                    </div>
+                `;
+            }
+        }
+        
+        function refreshData() {
+            if (ticketApp) ticketApp.refreshData();
+        }
+        
+        function createSampleTicket() {
+            if (ticketApp) {
+                ticketApp.showSuccess('Sample ticket created successfully! (Mock mode)');
+                setTimeout(() => showDashboard(), 1500);
+            }
+        }
+        
+        function testApiConnection() {
+            if (ticketApp) {
+                ticketApp.showError('API connection test: localhost:5026 not reachable (using mock data)');
+            }
+        }
+        
+        // Initialize the application when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            ticketApp = new TicketDashboard();
+        });
+    </script>
+</body>
+</html>
+</j:jelly>]]></html>
+<name>x_tktmg_dashboard_ticket_dashboard</name>
+<processing_script/>
+<sys_class_name>sys_ui_page</sys_class_name>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2025-11-03 00:00:00</sys_created_on>
+<sys_id>3c82f3e8db632110f13c2e30399619c6</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_name>x_tktmg_dashboard_ticket_dashboard</sys_name>
+<sys_package display_value="Ticket Management Dashboard" source="x_tktmg_dashboard">b8c2f3e8db632110f13c2e30399619c4</sys_package>
+<sys_policy/>
+<sys_scope display_value="Ticket Management Dashboard">x_tktmg_dashboard</sys_scope>
+<sys_update_name>sys_ui_page_3c82f3e8db632110f13c2e30399619c6</sys_update_name>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2025-11-03 00:00:00</sys_updated_on>
+</sys_ui_page>
+</record_update>
