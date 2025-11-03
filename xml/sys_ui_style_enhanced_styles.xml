@@ -1,0 +1,651 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record_update table="sys_ui_style">
+    <sys_ui_style action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <css><![CDATA[
+/* ServiceNow Ticket Management Dashboard Styles */
+/* Enhanced styling with ServiceNow design guidelines */
+
+/* Import ServiceNow fonts and base styles */
+@import url('/styles/concourse/concourse_base.css');
+@import url('/styles/concourse/concourse_grid.css');
+@import url('/styles/retina_icons/retina_icons.css');
+
+/* CSS Variables for ServiceNow Theme */
+:root {
+    --sn-primary-color: #00a1c9;
+    --sn-primary-dark: #008bb3;
+    --sn-secondary-color: #6b7280;
+    --sn-success-color: #16a34a;
+    --sn-warning-color: #d97706;
+    --sn-error-color: #dc2626;
+    --sn-info-color: #0891b2;
+    
+    --sn-bg-primary: #ffffff;
+    --sn-bg-secondary: #f8fafc;
+    --sn-bg-tertiary: #f1f5f9;
+    
+    --sn-text-primary: #0f172a;
+    --sn-text-secondary: #475569;
+    --sn-text-muted: #64748b;
+    
+    --sn-border-color: #e2e8f0;
+    --sn-border-light: #f1f5f9;
+    
+    --sn-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --sn-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --sn-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    
+    --sn-radius-sm: 4px;
+    --sn-radius-md: 6px;
+    --sn-radius-lg: 8px;
+    
+    --sn-font-family: 'Source Sans Pro', 'Helvetica Neue', Arial, sans-serif;
+    --sn-font-size-xs: 12px;
+    --sn-font-size-sm: 13px;
+    --sn-font-size-base: 14px;
+    --sn-font-size-lg: 16px;
+    --sn-font-size-xl: 18px;
+    --sn-font-size-2xl: 20px;
+    --sn-font-size-3xl: 24px;
+}
+
+/* Global Overrides for ServiceNow Integration */
+.ticket-dashboard {
+    font-family: var(--sn-font-family);
+    background-color: var(--sn-bg-secondary);
+    color: var(--sn-text-primary);
+    line-height: 1.5;
+}
+
+/* Enhanced Sidebar with ServiceNow Styling */
+.sidebar {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border-right: 1px solid var(--sn-border-color);
+    box-shadow: var(--sn-shadow-md);
+}
+
+.sidebar-header {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+}
+
+.sidebar-header h2 {
+    font-size: var(--sn-font-size-xl);
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.nav-link {
+    font-size: var(--sn-font-size-sm);
+    font-weight: 500;
+    border-radius: var(--sn-radius-md);
+    margin: 2px 8px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-link:hover {
+    background: rgba(0, 161, 201, 0.2);
+    border-left: 4px solid var(--sn-primary-color);
+    transform: translateX(2px);
+}
+
+.nav-link.active {
+    background: rgba(0, 161, 201, 0.3);
+    border-left: 4px solid var(--sn-primary-color);
+    box-shadow: inset 4px 0 0 var(--sn-primary-color);
+}
+
+/* Enhanced Header Styling */
+.dashboard-header {
+    background: var(--sn-bg-primary);
+    border: 1px solid var(--sn-border-color);
+    border-radius: var(--sn-radius-lg);
+    box-shadow: var(--sn-shadow-sm);
+    padding: 24px;
+}
+
+.header-title {
+    font-size: var(--sn-font-size-3xl);
+    font-weight: 700;
+    color: var(--sn-text-primary);
+    margin: 0;
+}
+
+.header-actions .btn {
+    font-size: var(--sn-font-size-sm);
+    padding: 10px 16px;
+    border-radius: var(--sn-radius-md);
+    font-weight: 600;
+    border: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-primary {
+    background: var(--sn-primary-color);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--sn-primary-dark);
+    transform: translateY(-1px);
+    box-shadow: var(--sn-shadow-md);
+}
+
+.btn-success {
+    background: var(--sn-success-color);
+    color: white;
+}
+
+.btn-success:hover {
+    background: #15803d;
+    transform: translateY(-1px);
+    box-shadow: var(--sn-shadow-md);
+}
+
+.btn-secondary {
+    background: var(--sn-secondary-color);
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #4b5563;
+}
+
+.btn-warning {
+    background: var(--sn-warning-color);
+    color: white;
+}
+
+.btn-warning:hover {
+    background: #b45309;
+}
+
+.btn-danger {
+    background: var(--sn-error-color);
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #b91c1c;
+}
+
+/* Enhanced Stats Cards */
+.stat-card {
+    background: var(--sn-bg-primary);
+    border: 1px solid var(--sn-border-color);
+    border-radius: var(--sn-radius-lg);
+    padding: 24px;
+    box-shadow: var(--sn-shadow-sm);
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--stat-color);
+}
+
+.stat-card.total {
+    --stat-color: var(--sn-primary-color);
+}
+
+.stat-card.open {
+    --stat-color: var(--sn-warning-color);
+}
+
+.stat-card.high-priority {
+    --stat-color: var(--sn-error-color);
+}
+
+.stat-card.resolved {
+    --stat-color: var(--sn-success-color);
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sn-shadow-lg);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--sn-text-primary);
+    line-height: 1;
+    margin-bottom: 8px;
+}
+
+.stat-label {
+    font-size: var(--sn-font-size-sm);
+    color: var(--sn-text-secondary);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Enhanced Content Area */
+.content-area {
+    background: var(--sn-bg-primary);
+    border: 1px solid var(--sn-border-color);
+    border-radius: var(--sn-radius-lg);
+    box-shadow: var(--sn-shadow-sm);
+    overflow: hidden;
+}
+
+/* Enhanced Charts */
+.chart-container {
+    background: var(--sn-bg-secondary);
+    border: 1px solid var(--sn-border-light);
+    border-radius: var(--sn-radius-md);
+    padding: 20px;
+}
+
+.chart-container h4 {
+    font-size: var(--sn-font-size-lg);
+    font-weight: 600;
+    color: var(--sn-text-primary);
+    margin-bottom: 16px;
+}
+
+.chart-bar {
+    background: var(--sn-bg-primary);
+    border: 1px solid var(--sn-border-light);
+    border-radius: var(--sn-radius-sm);
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+}
+
+.chart-bar:hover {
+    transform: translateX(2px);
+    box-shadow: var(--sn-shadow-sm);
+}
+
+/* Enhanced Table Styling */
+.ticket-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    background: var(--sn-bg-primary);
+}
+
+.ticket-table th {
+    background: var(--sn-bg-tertiary);
+    color: var(--sn-text-primary);
+    font-weight: 600;
+    font-size: var(--sn-font-size-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 16px 12px;
+    border-bottom: 2px solid var(--sn-border-color);
+    position: relative;
+}
+
+.ticket-table th:hover {
+    background: #e2e8f0;
+}
+
+.ticket-table td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--sn-border-light);
+    font-size: var(--sn-font-size-sm);
+    vertical-align: middle;
+}
+
+.ticket-table tr:hover {
+    background: var(--sn-bg-secondary);
+}
+
+/* Enhanced Status and Priority Badges */
+.status-badge,
+.priority-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border: 1px solid transparent;
+}
+
+/* Status Badge Colors - ServiceNow Aligned */
+.status-new {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+
+.status-in-progress {
+    background: #dbeafe;
+    color: #1e40af;
+    border-color: #93c5fd;
+}
+
+.status-assigned {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #7dd3fc;
+}
+
+.status-on-hold {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fbbf24;
+}
+
+.status-resolved {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #86efac;
+}
+
+.status-closed {
+    background: #f3f4f6;
+    color: #374151;
+    border-color: #d1d5db;
+}
+
+/* Priority Badge Colors */
+.priority-critical {
+    background: #fecaca;
+    color: #991b1b;
+    border-color: #f87171;
+}
+
+.priority-high {
+    background: #fed7aa;
+    color: #c2410c;
+    border-color: #fb923c;
+}
+
+.priority-medium {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fbbf24;
+}
+
+.priority-low {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #86efac;
+}
+
+/* Enhanced Forms */
+.ticket-form {
+    background: var(--sn-bg-primary);
+}
+
+.form-section h3 {
+    font-size: var(--sn-font-size-xl);
+    font-weight: 600;
+    color: var(--sn-text-primary);
+    border-bottom: 2px solid var(--sn-border-color);
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+}
+
+.form-group label {
+    font-size: var(--sn-font-size-sm);
+    font-weight: 600;
+    color: var(--sn-text-primary);
+    margin-bottom: 6px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    border: 2px solid var(--sn-border-color);
+    border-radius: var(--sn-radius-md);
+    padding: 12px 14px;
+    font-size: var(--sn-font-size-base);
+    font-family: var(--sn-font-family);
+    transition: all 0.2s ease;
+    background: var(--sn-bg-primary);
+    color: var(--sn-text-primary);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--sn-primary-color);
+    box-shadow: 0 0 0 3px rgba(0, 161, 201, 0.1);
+}
+
+/* Enhanced Modal */
+.ticket-modal {
+    border-radius: var(--sn-radius-lg);
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.modal-header {
+    background: linear-gradient(135deg, var(--sn-primary-color) 0%, var(--sn-primary-dark) 100%);
+    padding: 24px 32px;
+}
+
+.modal-header h2 {
+    font-size: var(--sn-font-size-2xl);
+    font-weight: 700;
+}
+
+.modal-body {
+    padding: 32px;
+}
+
+.modal-footer {
+    background: var(--sn-bg-tertiary);
+    border-top: 1px solid var(--sn-border-color);
+    padding: 20px 32px;
+}
+
+/* Enhanced Filters */
+.filters-section {
+    background: var(--sn-bg-tertiary);
+    border: 1px solid var(--sn-border-color);
+    border-radius: var(--sn-radius-md);
+    padding: 24px;
+}
+
+.filter-group label {
+    font-size: var(--sn-font-size-xs);
+    font-weight: 700;
+    color: var(--sn-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Enhanced Notifications */
+.notification {
+    border-radius: var(--sn-radius-md);
+    padding: 16px 20px;
+    box-shadow: var(--sn-shadow-lg);
+    border: 1px solid transparent;
+}
+
+.notification.success {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+.notification.error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.notification.info {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    color: #0c4a6e;
+}
+
+/* Responsive Enhancements */
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        z-index: 1050;
+    }
+    
+    .sidebar.mobile-open {
+        transform: translateX(0);
+    }
+    
+    .main-content {
+        margin-left: 0;
+        padding: 16px;
+    }
+    
+    .dashboard-header {
+        padding: 20px;
+        flex-direction: column;
+        gap: 16px;
+        align-items: stretch;
+    }
+    
+    .header-actions {
+        justify-content: stretch;
+    }
+    
+    .header-actions .btn {
+        flex: 1;
+        justify-content: center;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
+    .form-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
+
+/* Loading States */
+.loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+}
+
+.spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--sn-border-light);
+    border-top: 3px solid var(--sn-primary-color);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Animation Enhancements */
+.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-in-right {
+    animation: slideInRight 0.3s ease-out;
+}
+
+@keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+/* Focus and Accessibility */
+.btn:focus,
+.nav-link:focus,
+input:focus,
+select:focus,
+textarea:focus,
+button:focus {
+    outline: 2px solid var(--sn-primary-color);
+    outline-offset: 2px;
+}
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: high) {
+    :root {
+        --sn-border-color: #000000;
+        --sn-text-primary: #000000;
+        --sn-bg-primary: #ffffff;
+    }
+}
+
+/* Dark Mode Support (Future Enhancement) */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --sn-bg-primary: #1e293b;
+        --sn-bg-secondary: #0f172a;
+        --sn-bg-tertiary: #334155;
+        --sn-text-primary: #f8fafc;
+        --sn-text-secondary: #cbd5e1;
+        --sn-text-muted: #94a3b8;
+        --sn-border-color: #475569;
+        --sn-border-light: #334155;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .sidebar,
+    .header-actions,
+    .modal-footer,
+    .pagination-container {
+        display: none !important;
+    }
+    
+    .main-content {
+        margin-left: 0;
+    }
+    
+    .ticket-table {
+        box-shadow: none;
+        border: 1px solid #000;
+    }
+    
+    .stat-card {
+        break-inside: avoid;
+    }
+}
+        ]]></css>
+        <name>x_tktmg_dashboard_ticket_styles</name>
+        <sys_class_name>sys_ui_style</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2025-11-03 00:00:00</sys_created_on>
+        <sys_id>ticket_styles_001</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_tktmg_dashboard_ticket_styles</sys_name>
+        <sys_package display_value="Ticket Management Dashboard" source="x_tktmg_dashboard">ticket_management_app_001</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Ticket Management Dashboard">x_tktmg_dashboard</sys_scope>
+        <sys_update_name>sys_ui_style_ticket_styles_001</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2025-11-03 00:00:00</sys_updated_on>
+    </sys_ui_style>
+</record_update>

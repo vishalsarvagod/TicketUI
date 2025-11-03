@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record_update table="sys_app_module">
+    <sys_app_module action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <application display_value="Ticket Management Dashboard">ticket_management_app_001</application>
+        <assessment/>
+        <device_type/>
+        <filter/>
+        <hint/>
+        <homepage/>
+        <image/>
+        <link_type>NEW</link_type>
+        <map_page/>
+        <mobile_title>Ticket Dashboard</mobile_title>
+        <mobile_view_name>Mobile</mobile_view_name>
+        <name>ticket_dashboard</name>
+        <order>100</order>
+        <override_menu_roles>false</override_menu_roles>
+        <query/>
+        <report/>
+        <roles/>
+        <sys_class_name>sys_app_module</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2025-11-03 00:00:00</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>ticket_dashboard_module_001</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Ticket Dashboard</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Ticket Management Dashboard" source="x_tktmg_dashboard">ticket_management_app_001</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Ticket Management Dashboard">x_tktmg_dashboard</sys_scope>
+        <sys_update_name>sys_app_module_ticket_dashboard_module_001</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2025-11-03 00:00:00</sys_updated_on>
+        <title>Ticket Dashboard</title>
+        <uncancelable>false</uncancelable>
+        <unloadable>false</unloadable>
+        <uri>/x_tktmg_dashboard_ticket_dashboard.do</uri>
+        <uri_arguments/>
+        <view_name/>
+        <window_name/>
+    </sys_app_module>
+</record_update>

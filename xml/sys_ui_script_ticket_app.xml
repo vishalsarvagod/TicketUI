@@ -1,0 +1,652 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record_update table="sys_ui_script">
+    <sys_ui_script action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <description>Main ticket management application JavaScript</description>
+        <global>true</global>
+        <name>x_tktmg_dashboard_ticket_app</name>
+        <script><![CDATA[
+// Ticket Management Dashboard Application
+class TicketDashboard {
+    constructor() {
+        this.apiBaseUrl = 'http://localhost:5026/api';
+        this.currentView = 'dashboard';
+        this.tickets = [];
+        this.stats = {};
+        this.currentPage = 1;
+        this.pageSize = 10;
+        this.filters = {
+            status: '',
+            priority: '',
+            assignee: '',
+            category: ''
+        };
+        
+        this.init();
+    }
+    
+    async init() {
+        await this.loadStats();
+        await this.loadInitialData();
+        this.setupEventListeners();
+        this.startAutoRefresh();
+    }
+    
+    // API Integration Methods
+    async apiCall(endpoint, options = {}) {
+        try {
+            const url = `${this.apiBaseUrl}${endpoint}`;
+            const config = {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                ...options
+            };
+            
+            const response = await fetch(url, config);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            return await response.json();
+        } catch (error) {
+            console.error('API Call Error:', error);
+            this.showError(`API Error: ${error.message}`);
+            throw error;
+        }
+    }
+    
+    async loadStats() {
+        try {
+            const stats = await this.apiCall('/tickets/stats');
+            this.stats = stats;
+            this.updateStatsDisplay();
+        } catch (error) {
+            console.error('Failed to load stats:', error);
+        }
+    }
+    
+    async loadTickets(page = 1, filters = {}) {
+        try {
+            const params = new URLSearchParams({
+                page: page.toString(),
+                pageSize: this.pageSize.toString(),
+                ...filters
+            });
+            
+            const response = await this.apiCall(`/tickets?${params}`);
+            this.tickets = response;
+            this.currentPage = page;
+            
+            return response;
+        } catch (error) {
+            console.error('Failed to load tickets:', error);
+            return [];
+        }
+    }
+    
+    async createTicket(ticketData) {
+        try {
+            const response = await this.apiCall('/tickets', {
+                method: 'POST',
+                body: JSON.stringify(ticketData)
+            });
+            
+            this.showSuccess('Ticket created successfully!');
+            await this.loadStats();
+            return response;
+        } catch (error) {
+            console.error('Failed to create ticket:', error);
+            throw error;
+        }
+    }
+    
+    async updateTicket(ticketId, updateData) {
+        try {
+            const response = await this.apiCall(`/tickets/${ticketId}`, {
+                method: 'PUT',
+                body: JSON.stringify(updateData)
+            });
+            
+            this.showSuccess('Ticket updated successfully!');
+            await this.loadStats();
+            return response;
+        } catch (error) {
+            console.error('Failed to update ticket:', error);
+            throw error;
+        }
+    }
+    
+    async deleteTicket(ticketId) {
+        try {
+            await this.apiCall(`/tickets/${ticketId}`, {
+                method: 'DELETE'
+            });
+            
+            this.showSuccess('Ticket deleted successfully!');
+            await this.loadStats();
+        } catch (error) {
+            console.error('Failed to delete ticket:', error);
+            throw error;
+        }
+    }
+    
+    async addComment(ticketId, comment) {
+        try {
+            const response = await this.apiCall(`/tickets/${ticketId}/comments`, {
+                method: 'POST',
+                body: JSON.stringify(comment)
+            });
+            
+            this.showSuccess('Comment added successfully!');
+            return response;
+        } catch (error) {
+            console.error('Failed to add comment:', error);
+            throw error;
+        }
+    }
+    
+    // UI Update Methods
+    updateStatsDisplay() {
+        const elements = {
+            totalTickets: document.getElementById('totalTickets'),
+            openTickets: document.getElementById('openTickets'),
+            highPriorityTickets: document.getElementById('highPriorityTickets'),
+            resolvedTickets: document.getElementById('resolvedTickets')
+        };
+        
+        if (elements.totalTickets) elements.totalTickets.textContent = this.stats.totalTickets || 0;
+        if (elements.openTickets) elements.openTickets.textContent = this.stats.openTickets || 0;
+        if (elements.highPriorityTickets) elements.highPriorityTickets.textContent = this.stats.highPriorityTickets || 0;
+        
+        // Calculate resolved today (mock calculation)
+        const resolvedToday = this.stats.ticketsByStatus?.Resolved || 0;
+        if (elements.resolvedTickets) elements.resolvedTickets.textContent = resolvedToday;
+    }
+    
+    async loadInitialData() {
+        await this.showDashboardView();
+    }
+    
+    async showDashboardView() {
+        this.currentView = 'dashboard';
+        this.updateNavigation('nav-dashboard');
+        document.getElementById('pageTitle').textContent = 'Dashboard Overview';
+        
+        const contentArea = document.getElementById('contentArea');
+        contentArea.innerHTML = `
+            <div class="dashboard-content">
+                <div class="charts-section">
+                    <h3>Ticket Distribution</h3>
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <h4>By Status</h4>
+                            <div class="chart-placeholder" id="statusChart">
+                                ${this.generateStatusChart()}
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <h4>By Priority</h4>
+                            <div class="chart-placeholder" id="priorityChart">
+                                ${this.generatePriorityChart()}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="recent-activity-section">
+                    <h3>Recent Activity</h3>
+                    <div class="activity-list" id="recentActivityList">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <style>
+                .dashboard-content {
+                    display: grid;
+                    gap: 30px;
+                }
+                
+                .charts-section h3,
+                .recent-activity-section h3 {
+                    margin: 0 0 20px 0;
+                    color: #2c3e50;
+                    font-size: 20px;
+                    font-weight: 600;
+                }
+                
+                .charts-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                    gap: 20px;
+                }
+                
+                .chart-container {
+                    background: #f8f9fa;
+                    border-radius: 8px;
+                    padding: 20px;
+                    border: 1px solid #e9ecef;
+                }
+                
+                .chart-container h4 {
+                    margin: 0 0 15px 0;
+                    color: #495057;
+                    font-size: 16px;
+                }
+                
+                .chart-placeholder {
+                    min-height: 200px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                }
+                
+                .chart-bar {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 8px;
+                    background: white;
+                    border-radius: 4px;
+                    border-left: 4px solid;
+                }
+                
+                .chart-label {
+                    min-width: 80px;
+                    font-weight: 500;
+                }
+                
+                .chart-value {
+                    background: #e9ecef;
+                    height: 20px;
+                    border-radius: 10px;
+                    position: relative;
+                    flex: 1;
+                    overflow: hidden;
+                }
+                
+                .chart-fill {
+                    height: 100%;
+                    border-radius: 10px;
+                    transition: width 0.3s ease;
+                }
+                
+                .chart-count {
+                    margin-left: 10px;
+                    font-weight: 600;
+                    color: #495057;
+                }
+                
+                .activity-list {
+                    max-height: 400px;
+                    overflow-y: auto;
+                }
+            </style>
+        `;
+        
+        // Load recent activity
+        this.loadRecentActivity();
+    }
+    
+    generateStatusChart() {
+        const statuses = this.stats.ticketsByStatus || {};
+        const total = this.stats.totalTickets || 1;
+        
+        const statusColors = {
+            'New': '#6c757d',
+            'In Progress': '#007bff',
+            'Assigned': '#17a2b8',
+            'On Hold': '#ffc107',
+            'Resolved': '#28a745',
+            'Closed': '#343a40'
+        };
+        
+        return Object.entries(statuses).map(([status, count]) => {
+            const percentage = ((count / total) * 100).toFixed(1);
+            const color = statusColors[status] || '#6c757d';
+            
+            return `
+                <div class="chart-bar" style="border-left-color: ${color}">
+                    <div class="chart-label">${status}</div>
+                    <div class="chart-value">
+                        <div class="chart-fill" style="background-color: ${color}; width: ${percentage}%"></div>
+                    </div>
+                    <div class="chart-count">${count}</div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    generatePriorityChart() {
+        const priorities = this.stats.ticketsByPriority || {};
+        const total = this.stats.totalTickets || 1;
+        
+        const priorityColors = {
+            'Critical': '#dc3545',
+            'High': '#fd7e14',
+            'Medium': '#ffc107',
+            'Low': '#28a745'
+        };
+        
+        return Object.entries(priorities).map(([priority, count]) => {
+            const percentage = ((count / total) * 100).toFixed(1);
+            const color = priorityColors[priority] || '#6c757d';
+            
+            return `
+                <div class="chart-bar" style="border-left-color: ${color}">
+                    <div class="chart-label">${priority}</div>
+                    <div class="chart-value">
+                        <div class="chart-fill" style="background-color: ${color}; width: ${percentage}%"></div>
+                    </div>
+                    <div class="chart-count">${count}</div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    async loadRecentActivity() {
+        try {
+            // Load recent tickets for activity feed
+            const recentTickets = await this.loadTickets(1, { limit: 5 });
+            const activityList = document.getElementById('recentActivityList');
+            
+            if (recentTickets && recentTickets.length > 0) {
+                activityList.innerHTML = recentTickets.map(ticket => `
+                    <div class="activity-item">
+                        <div class="activity-icon ${ticket.priority.toLowerCase()}">
+                            ${this.getPriorityIcon(ticket.priority)}
+                        </div>
+                        <div class="activity-details">
+                            <div class="activity-title">${ticket.title}</div>
+                            <div class="activity-meta">
+                                ${ticket.number} • ${ticket.status} • ${ticket.assignee || 'Unassigned'}
+                            </div>
+                        </div>
+                        <div class="activity-time">
+                            ${this.formatDate(ticket.updatedDate || ticket.createdDate)}
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                activityList.innerHTML = '<div class="no-data">No recent activity found</div>';
+            }
+        } catch (error) {
+            document.getElementById('recentActivityList').innerHTML = 
+                '<div class="error-message">Failed to load recent activity</div>';
+        }
+    }
+    
+    // Navigation Methods
+    updateNavigation(activeNavId) {
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+        
+        const activeNav = document.getElementById(activeNavId);
+        if (activeNav) {
+            activeNav.classList.add('active');
+        }
+    }
+    
+    // Utility Methods
+    getPriorityIcon(priority) {
+        const icons = {
+            'Critical': '🔴',
+            'High': '🟠',
+            'Medium': '🟡',
+            'Low': '🟢'
+        };
+        return icons[priority] || '⚪';
+    }
+    
+    formatDate(dateString) {
+        if (!dateString) return 'Unknown';
+        
+        const date = new Date(dateString);
+        const now = new Date();
+        const diff = now - date;
+        
+        if (diff < 60000) return 'Just now';
+        if (diff < 3600000) return `${Math.floor(diff / 60000)} minutes ago`;
+        if (diff < 86400000) return `${Math.floor(diff / 3600000)} hours ago`;
+        return date.toLocaleDateString();
+    }
+    
+    showSuccess(message) {
+        this.showNotification(message, 'success');
+    }
+    
+    showError(message) {
+        this.showNotification(message, 'error');
+    }
+    
+    showNotification(message, type = 'info') {
+        // Create notification element
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.innerHTML = `
+            <div class="notification-content">
+                <span class="notification-message">${message}</span>
+                <button class="notification-close" onclick="this.parentElement.parentElement.remove()">×</button>
+            </div>
+        `;
+        
+        // Add to page
+        document.body.appendChild(notification);
+        
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+            if (notification.parentElement) {
+                notification.remove();
+            }
+        }, 5000);
+    }
+    
+    setupEventListeners() {
+        // Add any global event listeners here
+        document.addEventListener('keydown', (e) => {
+            // Keyboard shortcuts
+            if (e.ctrlKey && e.key === 'r') {
+                e.preventDefault();
+                this.refreshData();
+            }
+        });
+    }
+    
+    startAutoRefresh() {
+        // Refresh data every 30 seconds
+        setInterval(() => {
+            this.loadStats();
+        }, 30000);
+    }
+    
+    async refreshData() {
+        await this.loadStats();
+        
+        if (this.currentView === 'dashboard') {
+            await this.showDashboardView();
+        }
+        
+        this.showSuccess('Data refreshed successfully!');
+    }
+}
+
+// Global functions for navigation (called from HTML)
+let ticketApp;
+
+function showDashboard() {
+    if (ticketApp) {
+        ticketApp.showDashboardView();
+    }
+}
+
+function showAllTickets() {
+    if (ticketApp) {
+        ticketApp.showTicketList();
+    }
+}
+
+function showMyTickets() {
+    if (ticketApp) {
+        ticketApp.showMyTickets();
+    }
+}
+
+function showHighPriorityTickets() {
+    if (ticketApp) {
+        ticketApp.showHighPriorityTickets();
+    }
+}
+
+function showRecentActivity() {
+    if (ticketApp) {
+        ticketApp.showRecentActivity();
+    }
+}
+
+function showCreateTicket() {
+    if (ticketApp) {
+        ticketApp.showCreateTicketForm();
+    }
+}
+
+function refreshData() {
+    if (ticketApp) {
+        ticketApp.refreshData();
+    }
+}
+
+// Initialize the application when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    ticketApp = new TicketDashboard();
+});
+
+// Add notification styles
+const notificationStyles = `
+<style>
+.notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+    min-width: 300px;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transform: translateX(100%);
+    animation: slideIn 0.3s ease forwards;
+}
+
+.notification.success {
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+}
+
+.notification.error {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+}
+
+.notification.info {
+    background-color: #d1ecf1;
+    border: 1px solid #bee5eb;
+    color: #0c5460;
+}
+
+.notification-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.notification-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    color: inherit;
+    padding: 0;
+    margin-left: 15px;
+}
+
+@keyframes slideIn {
+    to {
+        transform: translateX(0);
+    }
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    border-bottom: 1px solid #e9ecef;
+    transition: background-color 0.2s ease;
+}
+
+.activity-item:hover {
+    background-color: #f8f9fa;
+}
+
+.activity-icon {
+    margin-right: 15px;
+    font-size: 20px;
+}
+
+.activity-details {
+    flex: 1;
+}
+
+.activity-title {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 5px;
+}
+
+.activity-meta {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.activity-time {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.no-data,
+.error-message {
+    text-align: center;
+    padding: 40px;
+    color: #6c757d;
+    font-style: italic;
+}
+
+.error-message {
+    color: #dc3545;
+}
+</style>
+`;
+
+document.head.insertAdjacentHTML('beforeend', notificationStyles);
+        ]]></script>
+        <sys_class_name>sys_ui_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2025-11-03 00:00:00</sys_created_on>
+        <sys_id>ticket_app_script_001</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_tktmg_dashboard_ticket_app</sys_name>
+        <sys_package display_value="Ticket Management Dashboard" source="x_tktmg_dashboard">ticket_management_app_001</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Ticket Management Dashboard">x_tktmg_dashboard</sys_scope>
+        <sys_update_name>sys_ui_script_ticket_app_script_001</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2025-11-03 00:00:00</sys_updated_on>
+        <ui_type>0</ui_type>
+    </sys_ui_script>
+</record_update>

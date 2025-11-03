@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_tktmg_dashboard.TicketAPIService</api_name>
+        <caller_access/>
+        <client_callable>true</client_callable>
+        <description>ServiceNow server-side API service for ticket management integration</description>
+        <name>TicketAPIService</name>
+        <script><![CDATA[
+var TicketAPIService = Class.create();
+TicketAPIService.prototype = {
+    initialize: function() {
+        // API Configuration - Update these values based on your environment
+        this.config = {
+            // Development Configuration
+            dev: {
+                baseUrl: 'http://localhost:5026/api',
+                timeout: 30000,
+                retryAttempts: 3
+            },
+            // Production Configuration (Update when hosting on Azure)
+            prod: {
+                baseUrl: 'https://your-azure-app.azurewebsites.net/api',
+                timeout: 30000,
+                retryAttempts: 3
+            },
+            // Test Configuration
+            test: {
+                baseUrl: 'https://test-api.example.com/api',
+                timeout: 30000,
+                retryAttempts: 3
+            }
+        };
+        
+        // Determine current environment
+        this.environment = this.determineEnvironment();
+        this.apiConfig = this.config[this.environment];
+        
+        gs.info('TicketAPIService initialized for environment: ' + this.environment);
+    },
+    
+    determineEnvironment: function() {
+        // Get instance name to determine environment
+        var instanceName = gs.getProperty('instance_name', '');
+        
+        if (instanceName.indexOf('dev') !== -1 || instanceName.indexOf('development') !== -1) {
+            return 'dev';
+        } else if (instanceName.indexOf('test') !== -1 || instanceName.indexOf('uat') !== -1) {
+            return 'test';
+        } else {
+            return 'prod';
+        }
+    },
+    
+    // Main API call method with retry logic and error handling
+    makeAPICall: function(endpoint, method, data, headers) {
+        method = method || 'GET';
+        headers = headers || {};
+        
+        // Default headers
+        var defaultHeaders = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'User-Agent': 'ServiceNow-TicketDashboard/1.0'
+        };
+        
+        // Merge headers
+        for (var key in defaultHeaders) {
+            if (!headers[key]) {
+                headers[key] = defaultHeaders[key];
+            }
+        }
+        
+        var url = this.apiConfig.baseUrl + endpoint;
+        var attempt = 0;
+        var maxAttempts = this.apiConfig.retryAttempts;
+        
+        while (attempt < maxAttempts) {
+            attempt++;
+            
+            try {
+                var request = new sn_ws.RESTMessageV2();
+                request.setEndpoint(url);
+                request.setHttpMethod(method);
+                request.setRequestTimeout(this.apiConfig.timeout);
+                
+                // Set headers
+                for (var header in headers) {
+                    request.setRequestHeader(header, headers[header]);
+                }
+                
+                // Set request body for POST/PUT requests
+                if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+                    request.setRequestBody(JSON.stringify(data));
+                }
+                
+                gs.info('Making API call - Attempt ' + attempt + ': ' + method + ' ' + url);
+                
+                var response = request.execute();
+                var statusCode = response.getStatusCode();
+                var responseBody = response.getBody();
+                
+                gs.info('API Response: Status ' + statusCode + ', Body length: ' + (responseBody ? responseBody.length : 0));
+                
+                if (statusCode >= 200 && statusCode < 300) {
+                    // Success
+                    try {
+                        var result = {
+                            success: true,
+                            statusCode: statusCode,
+                            data: responseBody ? JSON.parse(responseBody) : null,
+                            headers: this.parseResponseHeaders(response)
+                        };
+                        return result;
+                    } catch (parseError) {
+                        gs.error('JSON Parse Error: ' + parseError.message);
+                        return {
+                            success: false,
+                            error: 'Invalid JSON response',
+                            statusCode: statusCode,
+                            rawResponse: responseBody
+                        };
+                    }
+                } else if (statusCode >= 500 && attempt < maxAttempts) {
+                    // Server error, retry
+                    gs.warn('Server error (status ' + statusCode + '), retrying in ' + (attempt * 1000) + 'ms...');
+                    gs.sleep(attempt * 1000); // Progressive delay
+                    continue;
+                } else {
+                    // Client error or final attempt
+                    return {
+                        success: false,
+                        statusCode: statusCode,
+                        error: 'API call failed with status ' + statusCode,
+                        response: responseBody
+                    };
+                }
+                
+            } catch (exception) {
+                gs.error('API Call Exception (attempt ' + attempt + '): ' + exception.message);
+                
+                if (attempt >= maxAttempts) {
+                    return {
+                        success: false,
+                        error: 'Network error: ' + exception.message,
+                        exception: exception.toString()
+                    };
+                }
+                
+                // Wait before retry
+                gs.sleep(attempt * 1000);
+            }
+        }
+        
+        return {
+            success: false,
+            error: 'Max retry attempts exceeded'
+        };
+    },
+    
+    parseResponseHeaders: function(response) {
+        var headers = {};
+        try {
+            var headerMap = response.getHeaders();
+            for (var key in headerMap) {
+                headers[key] = headerMap[key];
+            }
+        } catch (e) {
+            gs.debug('Could not parse response headers: ' + e.message);
+        }
+        return headers;
+    },
+    
+    // Ticket Management Methods
+    
+    getTickets: function(filters) {
+        filters = filters || {};
+        
+        var queryParams = [];
+        if (filters.status) queryParams.push('status=' + encodeURIComponent(filters.status));
+        if (filters.priority) queryParams.push('priority=' + encodeURIComponent(filters.priority));
+        if (filters.assignee) queryParams.push('assignee=' + encodeURIComponent(filters.assignee));
+        if (filters.category) queryParams.push('category=' + encodeURIComponent(filters.category));
+        if (filters.page) queryParams.push('page=' + filters.page);
+        if (filters.pageSize) queryParams.push('pageSize=' + filters.pageSize);
+        if (filters.search) queryParams.push('search=' + encodeURIComponent(filters.search));
+        
+        var endpoint = '/tickets';
+        if (queryParams.length > 0) {
+            endpoint += '?' + queryParams.join('&');
+        }
+        
+        return this.makeAPICall(endpoint, 'GET');
+    },
+    
+    getTicket: function(ticketId) {
+        return this.makeAPICall('/tickets/' + ticketId, 'GET');
+    },
+    
+    createTicket: function(ticketData) {
+        // Validate required fields
+        if (!ticketData.title || !ticketData.description || !ticketData.category || !ticketData.priority) {
+            return {
+                success: false,
+                error: 'Missing required fields: title, description, category, priority'
+            };
+        }
+        
+        // Add ServiceNow metadata
+        ticketData.source = 'ServiceNow';
+        ticketData.createdBy = gs.getUserName();
+        
+        return this.makeAPICall('/tickets', 'POST', ticketData);
+    },
+    
+    updateTicket: function(ticketId, updateData) {
+        // Add update metadata
+        updateData.updatedBy = gs.getUserName();
+        updateData.updatedDate = new GlideDateTime().getValue();
+        
+        return this.makeAPICall('/tickets/' + ticketId, 'PUT', updateData);
+    },
+    
+    deleteTicket: function(ticketId) {
+        return this.makeAPICall('/tickets/' + ticketId, 'DELETE');
+    },
+    
+    addComment: function(ticketId, commentData) {
+        // Add comment metadata
+        commentData.author = gs.getUserDisplayName() || gs.getUserName();
+        commentData.createdDate = new GlideDateTime().getValue();
+        
+        return this.makeAPICall('/tickets/' + ticketId + '/comments', 'POST', commentData);
+    },
+    
+    getStats: function() {
+        return this.makeAPICall('/tickets/stats', 'GET');
+    },
+    
+    healthCheck: function() {
+        return this.makeAPICall('/health', 'GET');
+    },
+    
+    // Utility Methods
+    
+    testConnection: function() {
+        gs.info('Testing API connection to: ' + this.apiConfig.baseUrl);
+        
+        var result = this.healthCheck();
+        
+        if (result.success) {
+            gs.info('API connection test successful');
+            return {
+                success: true,
+                message: 'Connection successful',
+                environment: this.environment,
+                apiUrl: this.apiConfig.baseUrl
+            };
+        } else {
+            gs.error('API connection test failed: ' + result.error);
+            return {
+                success: false,
+                message: 'Connection failed: ' + result.error,
+                environment: this.environment,
+                apiUrl: this.apiConfig.baseUrl
+            };
+        }
+    },
+    
+    getConfiguration: function() {
+        return {
+            environment: this.environment,
+            apiUrl: this.apiConfig.baseUrl,
+            timeout: this.apiConfig.timeout,
+            retryAttempts: this.apiConfig.retryAttempts
+        };
+    },
+    
+    // Mock data methods for testing when API is not available
+    getMockStats: function() {
+        return {
+            success: true,
+            data: {
+                totalTickets: 8,
+                openTickets: 5,
+                highPriorityTickets: 3,
+                ticketsByStatus: {
+                    "New": 2,
+                    "In Progress": 2,
+                    "Assigned": 1,
+                    "On Hold": 1,
+                    "Resolved": 1,
+                    "Closed": 1
+                },
+                ticketsByPriority: {
+                    "Low": 1,
+                    "Medium": 3,
+                    "High": 3,
+                    "Critical": 1
+                },
+                ticketsByCategory: {
+                    "Authentication": 1,
+                    "Email System": 1,
+                    "Database": 1,
+                    "Mobile App": 1,
+                    "Reporting": 1,
+                    "File Management": 1,
+                    "User Management": 1,
+                    "Search": 1
+                }
+            }
+        };
+    },
+    
+    getMockTickets: function() {
+        return {
+            success: true,
+            data: [
+                {
+                    id: "ticket_001",
+                    number: "INC000001",
+                    title: "Login Issues - Cannot access dashboard",
+                    description: "Users are experiencing issues logging into the main dashboard...",
+                    status: "In Progress",
+                    priority: "High",
+                    category: "Authentication",
+                    assignee: "John Smith",
+                    reporter: "Jane Doe",
+                    createdDate: "2025-10-28T10:00:00Z",
+                    updatedDate: "2025-11-01T14:30:00Z",
+                    tags: ["authentication", "login", "dashboard"]
+                },
+                {
+                    id: "ticket_002",
+                    number: "INC000002",
+                    title: "Email notifications not working",
+                    description: "Email notifications for ticket updates are not being sent...",
+                    status: "New",
+                    priority: "Medium",
+                    category: "Email System",
+                    assignee: null,
+                    reporter: "Bob Johnson",
+                    createdDate: "2025-10-29T09:15:00Z",
+                    updatedDate: "2025-10-29T09:15:00Z",
+                    tags: ["email", "notifications"]
+                }
+            ]
+        };
+    },
+    
+    type: 'TicketAPIService'
+};
+        ]]></script>
+        <sys_class_name>sys_script_include</sys_script_include>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2025-11-03 00:00:00</sys_created_on>
+        <sys_id>ticket_api_service_001</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>TicketAPIService</sys_name>
+        <sys_package display_value="Ticket Management Dashboard" source="x_tktmg_dashboard">ticket_management_app_001</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Ticket Management Dashboard">x_tktmg_dashboard</sys_scope>
+        <sys_update_name>sys_script_include_ticket_api_service_001</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2025-11-03 00:00:00</sys_updated_on>
+    </sys_script_include>
+</record_update>
